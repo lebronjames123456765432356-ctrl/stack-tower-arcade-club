@@ -344,6 +344,7 @@ canvas { display: block; width: 100%; height: 100%; }
     overAt = performance.now();
     falling.push({ x: cur.x, w: cur.w, level: blocks.length, y: 0, vy: 0, rot: 0, spin: cur.dir * 1.5 });
     combo = 0;
+    try { parent.postMessage({ type: 'ug-score', slug: 'stack-tower', score: score }, '*'); } catch (e) {}
     if (score > best) {
       best = score; isNew = true;
       try { localStorage.setItem('stacktower-best', String(best)); } catch (e) {}

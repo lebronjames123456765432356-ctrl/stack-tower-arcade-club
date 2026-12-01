@@ -301,6 +301,7 @@ canvas { display: block; width: 100%; height: 100%; }
 
   function miss() {
     missed = true;
+    if (streak > 0) { try { parent.postMessage({ type: 'ug-score', slug: 'hoop-streak', score: streak }, '*'); } catch (e) {} }
     if (streak > 0) showToast('MISS', streak + ' streak lost', true);
     streak = 0;
     pendingMove = false;

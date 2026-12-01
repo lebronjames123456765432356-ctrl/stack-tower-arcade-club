@@ -107,7 +107,7 @@ function endHole(){
   scores[hi]=strokes;
   var t=strokes===1?'Hole in one!':strokes+' shots';
   if(hi<HOLES-1){state='between';showOv('<h1>Hole '+(hi+1)+' done</h1><p>'+t+'</p><button id="nx">Next hole</button>');document.getElementById('nx').onclick=function(e){e.stopPropagation();hi++;ov.hidden=true;gen(hi)}}
-  else{state='done';var tot=scores.reduce(function(a,b){return a+b},0),rows='';
+  else{state='done';var tot=scores.reduce(function(a,b){return a+b},0),rows='';try{parent.postMessage({type:'ug-score',slug:'pullback-golf',score:tot},'*')}catch(x){}
     scores.forEach(function(s,i){rows+='<tr><td>Hole '+(i+1)+'</td><td>'+s+'</td></tr>'});
     showOv('<h1>Round complete</h1><table>'+rows+'<tr><th>Total</th><th>'+tot+'</th></tr></table><p>Lower is better.</p><button id="nx">New round</button>');
     document.getElementById('nx').onclick=function(e){e.stopPropagation();newRound()}}
