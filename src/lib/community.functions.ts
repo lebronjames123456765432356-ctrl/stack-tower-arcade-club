@@ -1,0 +1,70 @@
+import { createServerFn } from '@tanstack/react-start';
+import { z } from 'zod';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { scoreInput, postInput, commentInput } from './community-rules';
+
+export const getFeed = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ page: z.number().int().min(0).default(0) }).parse(input)).handler(async ({ data }) => {
+  const { publicClient } = await import('./community.server');
+  const db = publicClient();
+  const result = await db.from('posts').select('*, profiles(display_name, avatar_url), post_likes(count), comments(count)').order('created_at', { ascending: false }).order('id').range(data.page * 20, data.page * 20 + 19);
+  if (result.error) throw new Error('Could not load posts');
+  const paths = [...new Set((result.data ?? []).flatMap(p => p.image_paths))];
+  const signed = paths.length ? await db.storage.from('post-images').createSignedUrls(paths, 3600) : null;
+  if (signed?.error) throw new Error('Could not load photos');
+  const imageUrls: Record<string, string> = {};
+  for (const image of signed?.data ?? []) {
+    if (image.path && image.signedUrl) {
+      const signedUrl = new URL(image.signedUrl);
+      imageUrls[image.path] = `${import.meta.env.VITE_SUPABASE_URL}${signedUrl.pathname}${signedUrl.search}`;
+    }
+  }
+  return { posts: result.data ?? [], imageUrls };
+});
+export const getBoard = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ slug: z.string() }).parse(input)).handler(async ({ data }) => {
+  const { publicClient } = await import('./community.server');
+  const db = publicClient();
+  const result = await db.from('scores').select('*, profiles(display_name, avatar_url)').eq('game_slug', data.slug).order('score', { ascending: data.slug === 'pullback-golf' }).order('updated_at').limit(10);
+  if (result.error) throw new Error('Could not load leaderboard');
+  return result.data ?? [];
+});
+export const getOverall = createServerFn({ method: 'GET' }).handler(async () => {
+  const { publicClient } = await import('./community.server');
+  const result = await publicClient().from('overall_leaderboard').select('*').order('points', { ascending: false }).order('user_id').limit(10);
+  if (result.error) throw new Error('Could not load rankings');
+  return result.data ?? [];
+});
+export const getComments = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ postId: z.string().uuid() }).parse(input)).handler(async ({ data }) => {
+  const { publicClient } = await import('./community.server');
+  const result = await publicClient().from('comments').select('*, profiles(display_name, avatar_url)').eq('post_id', data.postId).order('created_at', { ascending: false }).limit(50);
+  if (result.error) throw new Error('Could not load comments');
+  return (result.data ?? []).reverse();
+});
+export const saveScore = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => scoreInput.parse(input)).handler(async ({ data, context }) => {
+  const result = await context.supabase.rpc('submit_score', { _slug: data.slug, _score: data.score });
+  if (result.error) throw new Error('Could not save score');
+  return { saved: true };
+});
+export const createPost = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => postInput.parse(input)).handler(async ({ data, context }) => {
+  if (data.imagePaths.some(path => !path.startsWith(`${context.userId}/`) || path.includes('..'))) throw new Error('Invalid photo');
+  const result = await context.supabase.from('posts').insert({ user_id: context.userId, body: data.body, image_paths: data.imagePaths }).select('id').single();
+  if (result.error) throw new Error('Could not publish post');
+  return result.data;
+});
+export const addComment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => commentInput.parse(input)).handler(async ({ data, context }) => {
+  const result = await context.supabase.from('comments').insert({ user_id: context.userId, post_id: data.postId, body: data.body });
+  if (result.error) throw new Error('Could not add comment');
+  return { saved: true };
+});
+export const toggleLike = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => z.object({ postId: z.string().uuid(), liked: z.boolean() }).parse(input)).handler(async ({ data, context }) => {
+  const result = data.liked
+    ? await context.supabase.from('post_likes').delete().eq('post_id', data.postId).eq('user_id', context.userId)
+    : await context.supabase.from('post_likes').insert({ post_id: data.postId, user_id: context.userId });
+  if (result.error) throw new Error('Could not update like');
+  return { saved: true };
+});
+export const removeEntry = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => z.object({ table: z.enum(['posts', 'comments', 'scores']), id: z.string().uuid() }).parse(input)).handler(async ({ data, context }) => {
+  // RLS permits the owner or an admin only; matching rows must be returned so denied removal is not a false success.
+  const result = await context.supabase.from(data.table).delete().eq('id', data.id).select('id');
+  if (result.error || !result.data?.length) throw new Error('You cannot remove this entry');
+  return { removed: true };
+});

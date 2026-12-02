@@ -31,3 +31,7 @@ use the editor.
 
 ## Project rules
 - Games are standalone HTML files in `public/games/<slug>.html`, listed in `src/lib/games.ts` and embedded via iframe on `/games/$slug` — keeps each game self-contained so new ones drop in without porting.
+- Public community reads use server publishable clients with RLS, while writes use authenticated server functions — keeps SSR public without exposing privileged data.
+- Game scores are iframe messages validated by origin, source and game slug; the database atomically keeps the best score — prevents accidental cross-game saves and concurrent overwrites.
+- Developer roles are database-managed and bound to verified Google accounts; role checks and removal permissions stay server-side — prevents self-promotion.
+- Community photos use a private bucket with public-read policies and short-lived signed links — respects the workspace restriction on public buckets.

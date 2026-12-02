@@ -4,12 +4,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
+import { Leaderboard } from "@/components/leaderboard";
+import { useAuth } from "@/components/auth-provider";
+import { boardOptions, overallOptions } from "@/lib/community-queries";
+import { saveScore } from "@/lib/community.functions";
+import { scoreInput } from "@/lib/community-rules";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { getPlayableGame, SITE_NAME } from "@/lib/games";
 
 export const Route = createFileRoute("/games/$slug")({
-  loader: ({ params }) => {
+  loader: async ({ params, context }) => {
     const game = getPlayableGame(params.slug);
     if (!game) throw notFound();
+    await Promise.all([context.queryClient.ensureQueryData(boardOptions(game.slug)), context.queryClient.ensureQueryData(overallOptions())]);
     return { game };
   },
   head: ({ loaderData }) => {
@@ -39,8 +48,9 @@ function GameNotFound() {
         <h1 className="font-display text-3xl font-bold">Game not found</h1>
         <p className="mt-2 text-muted-foreground">This game isn't here yet.</p>
         <Button asChild className="mt-6">
-          <Link to="/">Back to all games</Link>
+          <Link to="/minigames">Back to all games</Link>
         </Button>
+        <Leaderboard slug={game.slug} />
       </main>
     </div>
   );
@@ -73,6 +83,23 @@ function GamePage() {
     };
   }, [pseudoFull]);
 
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const save = useServerFn(saveScore);
+  const scoreMutation = useMutation({ mutationFn: save, onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['board', game.slug] }); void queryClient.invalidateQueries({ queryKey: ['overall'] }); toast.success('Score saved'); }, onError: () => toast.error('Score could not be saved') });
+  const submitScore = scoreMutation.mutate;
+  useEffect(() => {
+    const onScore = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.source !== iframe.current?.contentWindow || event.data?.type !== 'ug-score') return;
+      const parsed = scoreInput.safeParse(event.data);
+      if (!parsed.success || parsed.data.slug !== game.slug) return;
+      if (!user) { toast('Sign in with Google to save future scores'); return; }
+      submitScore({ data: parsed.data });
+    };
+    window.addEventListener('message', onScore);
+    return () => window.removeEventListener('message', onScore);
+  }, [game.slug, user, submitScore]);
+
   const focusGame = useCallback(() => iframe.current?.contentWindow?.focus(), []);
 
   const toggleFull = async () => {
@@ -101,7 +128,7 @@ function GamePage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Button asChild variant="ghost" size="icon" aria-label="Back to all games">
-              <Link to="/">
+              <Link to="/minigames">
                 <ArrowLeft />
               </Link>
             </Button>
@@ -149,6 +176,7 @@ function GamePage() {
         </div>
 
         <p className="mt-5 max-w-2xl text-muted-foreground">{game.description}</p>
+        <Leaderboard slug={game.slug} />
       </main>
     </div>
   );

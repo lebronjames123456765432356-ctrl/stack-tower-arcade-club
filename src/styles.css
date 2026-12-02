@@ -303,3 +303,7 @@
   .thumb-hoop .ball { transition: none; }
   .thumb-golf .gball, .thumb-golf .flag { transition: none; }
 }
+
+.google-sign-in { background: #131314; border-color: #8e918f; color: #e3e3e3; font-weight: 500; padding-inline: 12px; gap: 10px; }
+.google-sign-in:hover { background: #131314; color: #e3e3e3; }
+.google-sign-in svg { width: 18px; height: 18px; }
