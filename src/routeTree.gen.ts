@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MinigamesRouteImport } from './routes/minigames'
+import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as GamesSlugRouteImport } from './routes/games/$slug'
+import { Route as UUsernameRouteImport } from './routes/u/$username'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -23,40 +25,64 @@ const MinigamesRoute = MinigamesRouteImport.update({
   path: '/minigames',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GamesSlugRoute = GamesSlugRouteImport.update({
   id: '/games/$slug',
   path: '/games/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UUsernameRoute = UUsernameRouteImport.update({
+  id: '/u/$username',
+  path: '/u/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/minigames': typeof MinigamesRoute
+  '/profile': typeof ProfileRoute
   '/games/$slug': typeof GamesSlugRoute
+  '/u/$username': typeof UUsernameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/minigames': typeof MinigamesRoute
+  '/profile': typeof ProfileRoute
   '/games/$slug': typeof GamesSlugRoute
+  '/u/$username': typeof UUsernameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/minigames': typeof MinigamesRoute
+  '/profile': typeof ProfileRoute
   '/games/$slug': typeof GamesSlugRoute
+  '/u/$username': typeof UUsernameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/minigames' | '/games/$slug'
+  fullPaths: '/' | '/minigames' | '/profile' | '/games/$slug' | '/u/$username'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/minigames' | '/games/$slug'
-  id: '__root__' | '/' | '/minigames' | '/games/$slug'
+  to: '/' | '/minigames' | '/profile' | '/games/$slug' | '/u/$username'
+  id:
+    | '__root__'
+    | '/'
+    | '/minigames'
+    | '/profile'
+    | '/games/$slug'
+    | '/u/$username'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MinigamesRoute: typeof MinigamesRoute
+  ProfileRoute: typeof ProfileRoute
   GamesSlugRoute: typeof GamesSlugRoute
+  UUsernameRoute: typeof UUsernameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -75,11 +101,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MinigamesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/games/$slug': {
       id: '/games/$slug'
       path: '/games/$slug'
       fullPath: '/games/$slug'
       preLoaderRoute: typeof GamesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/u/$username': {
+      id: '/u/$username'
+      path: '/u/$username'
+      fullPath: '/u/$username'
+      preLoaderRoute: typeof UUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -88,7 +128,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MinigamesRoute: MinigamesRoute,
+  ProfileRoute: ProfileRoute,
   GamesSlugRoute: GamesSlugRoute,
+  UUsernameRoute: UUsernameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

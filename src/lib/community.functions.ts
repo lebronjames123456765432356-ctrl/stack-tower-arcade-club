@@ -70,3 +70,19 @@ export const removeEntry = createServerFn({ method: 'POST' }).middleware([requir
   if (result.error || !result.data?.length) throw new Error('You cannot remove this entry');
   return { removed: true };
 });
+export const getProfile = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ username: z.string().max(40) }).parse(input)).handler(async ({ data }) => {
+  const { publicClient } = await import('./community.server');
+  const result = await publicClient().from('profiles').select('id, username, display_name, avatar_url, bio, created_at').ilike('username', data.username.replace(/[%_\\]/g, '\\$&')).maybeSingle();
+  if (result.error) throw new Error('Could not load profile');
+  return result.data;
+});
+export const getMyProfile = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const result = await context.supabase.from('profiles').select('id, username, display_name, bio').eq('id', context.userId).single();
+  if (result.error) throw new Error('Could not load profile');
+  return result.data;
+});
+export const updateProfile = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => z.object({ username: z.string().regex(/^[A-Za-z0-9_]{3,20}$/, 'Username: 3–20 letters, numbers or _'), bio: z.string().trim().max(300) }).parse(input)).handler(async ({ data, context }) => {
+  const result = await context.supabase.from('profiles').update({ username: data.username, bio: data.bio }).eq('id', context.userId);
+  if (result.error) return { ok: false, error: result.error.code === '23505' ? 'That username is taken' : 'Could not save profile' };
+  return { ok: true, error: null };
+});

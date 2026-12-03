@@ -1,6 +1,8 @@
-# Community and leaderboards
-- [ ] Google sign-in and shared profiles
-- [ ] Per-game and overall leaderboards with score reporting
-- [ ] Homepage feed with images, likes, comments and removal
-- [ ] Developer account grant — email received; assign verified Google account
-- [ ] Tests and desktop/mobile verification
+# Roadmap
+- [x] Developer crown
+- [x] Usernames + bio + profile page (/u/username)
+- [ ] Custom profile picture upload
+- [ ] Moderation page: ban by username (length + reason)
+- [ ] Moderation page: notification broadcaster (wrench / game controller / confetti icon + text, shown to everyone)
+- [ ] Daily vs all-time leaderboards, top-3 badges
+- [ ] Follows + notifications
