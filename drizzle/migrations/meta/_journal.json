@@ -29,6 +29,13 @@
       "when": 1796264911350,
       "tag": "0003_restore_data_api_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796304410731,
+      "tag": "0004_post_images_private_reads",
+      "breakpoints": true
     }
   ]
 }

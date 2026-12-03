@@ -9,7 +9,9 @@ export const getFeed = createServerFn({ method: 'GET' }).inputValidator((input: 
   const result = await db.from('posts').select('*, profiles!posts_user_id_fkey(display_name, avatar_url), post_likes(count), comments(count)').order('created_at', { ascending: false }).order('id').range(data.page * 20, data.page * 20 + 19);
   if (result.error) throw new Error('Could not load posts');
   const paths = [...new Set((result.data ?? []).flatMap(p => p.image_paths))];
-  const signed = paths.length ? await db.storage.from('post-images').createSignedUrls(paths, 3600) : null;
+  // Photos are private; only paths already stored on published posts are signed, with the server client.
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const signed = paths.length ? await supabaseAdmin.storage.from('post-images').createSignedUrls(paths, 3600) : null;
   if (signed?.error) throw new Error('Could not load photos');
   const imageUrls: Record<string, string> = {};
   for (const image of signed?.data ?? []) {

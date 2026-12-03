@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Posted images readable" ON storage.objects;
