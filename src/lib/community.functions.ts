@@ -6,7 +6,7 @@ import { scoreInput, postInput, commentInput } from './community-rules';
 export const getFeed = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ page: z.number().int().min(0).default(0) }).parse(input)).handler(async ({ data }) => {
   const { publicClient } = await import('./community.server');
   const db = publicClient();
-  const result = await db.from('posts').select('*, profiles(display_name, avatar_url), post_likes(count), comments(count)').order('created_at', { ascending: false }).order('id').range(data.page * 20, data.page * 20 + 19);
+  const result = await db.from('posts').select('*, profiles!posts_user_id_fkey(display_name, avatar_url), post_likes(count), comments(count)').order('created_at', { ascending: false }).order('id').range(data.page * 20, data.page * 20 + 19);
   if (result.error) throw new Error('Could not load posts');
   const paths = [...new Set((result.data ?? []).flatMap(p => p.image_paths))];
   const signed = paths.length ? await db.storage.from('post-images').createSignedUrls(paths, 3600) : null;
