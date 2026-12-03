@@ -36,6 +36,13 @@
       "when": 1796304410731,
       "tag": "0004_post_images_private_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796305097205,
+      "tag": "0005_developer_ids",
+      "breakpoints": true
     }
   ]
 }

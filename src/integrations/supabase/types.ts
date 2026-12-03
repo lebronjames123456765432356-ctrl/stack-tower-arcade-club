@@ -231,6 +231,7 @@ export type Database = {
       }
     }
     Functions: {
+      developer_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
