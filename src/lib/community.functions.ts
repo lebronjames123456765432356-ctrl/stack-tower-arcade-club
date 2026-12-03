@@ -15,7 +15,7 @@ export const getFeed = createServerFn({ method: 'GET' }).inputValidator((input: 
   for (const image of signed?.data ?? []) {
     if (image.path && image.signedUrl) {
       const signedUrl = new URL(image.signedUrl);
-      imageUrls[image.path] = `${import.meta.env.VITE_SUPABASE_URL}${signedUrl.pathname}${signedUrl.search}`;
+      imageUrls[image.path] = `${import.meta.env['VITE_SUPABASE_URL']}${signedUrl.pathname}${signedUrl.search}`;
     }
   }
   return { posts: result.data ?? [], imageUrls };

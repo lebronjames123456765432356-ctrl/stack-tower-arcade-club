@@ -50,7 +50,6 @@ function GameNotFound() {
         <Button asChild className="mt-6">
           <Link to="/minigames">Back to all games</Link>
         </Button>
-        <Leaderboard slug={game.slug} />
       </main>
     </div>
   );
