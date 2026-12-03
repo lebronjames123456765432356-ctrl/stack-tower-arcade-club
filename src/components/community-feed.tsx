@@ -40,7 +40,7 @@ function Composer() {
       return await publish({ data: { body, imagePaths: paths } });
     } catch (error) { if (paths.length) await supabase.storage.from('post-images').remove(paths); throw error; }
   }, onSuccess: () => { setBody(''); setFiles([]); void queryClient.invalidateQueries({ queryKey: ['feed'] }); toast.success('Post published'); }, onError: () => toast.error('Could not publish your post. Try again.') });
-  if (!user) return <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-y py-6"><p className="font-display text-lg font-semibold">Join the conversation</p><GoogleSignIn /></div>;
+  if (!user) return <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-y py-6"><p className="font-display text-lg font-semibold">Sign in to post!</p><GoogleSignIn /></div>;
   return <form className="mb-8 border-y py-5" onSubmit={e => { e.preventDefault(); mutation.mutate(); }}>
     <div className="flex gap-3"><PlayerAvatar name={String(user.user_metadata['full_name'] ?? 'Player')} url={user.user_metadata['avatar_url']} /><Textarea aria-label="Post text" placeholder="What's happening?" maxLength={2000} value={body} onChange={e => setBody(e.target.value)} className="min-h-24 resize-y" /></div>
     {!!files.length && <ul className="mt-3 space-y-1">{files.map((file, index) => <li key={`${file.name}-${index}`} className="flex min-w-0 items-center gap-2 text-sm"><span className="min-w-0 flex-1 truncate">{file.name}</span><Button type="button" variant="ghost" size="icon" aria-label={`Remove photo ${index + 1}`} onClick={() => setFiles(files.filter((_, i) => i !== index))}><X /></Button></li>)}</ul>}
@@ -93,6 +93,6 @@ export function CommunityFeed({ page, onPage }: { page: number; onPage: (page: n
     return result.data.map(row => row.post_id);
   } });
   return <><Composer /><div className="space-y-5">{data.posts.map(post => <Post key={post.id} post={post} imageUrls={data.imageUrls} liked={liked.data?.includes(post.id) ?? false} />)}</div>
-  {!data.posts.length && <div className="border-b py-14 text-center"><MessageCircle className="mx-auto size-8 text-primary" /><h2 className="mt-4 font-display text-xl font-bold">{page ? 'No more posts' : 'The conversation starts here'}</h2></div>}
+  {!data.posts.length && <div className="border-b py-14 text-center"><MessageCircle className="mx-auto size-8 text-primary" /><h2 className="mt-4 font-display text-xl font-bold">{page ? 'No more posts' : 'The Chat'}</h2></div>}
   <div className="mt-6 flex justify-between"><Button variant="outline" disabled={page === 0} onClick={() => onPage(page - 1)}><ChevronLeft />Newer</Button><Button variant="outline" disabled={data.posts.length < 20} onClick={() => onPage(page + 1)}>Older<ChevronRight /></Button></div></>;
 }
