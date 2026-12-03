@@ -86,3 +86,9 @@ export const updateProfile = createServerFn({ method: 'POST' }).middleware([requ
   if (result.error) return { ok: false, error: result.error.code === '23505' ? 'That username is taken' : 'Could not save profile' };
   return { ok: true, error: null };
 });
+export const updateAvatar = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => z.object({ avatar: z.string().max(80000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/, 'Invalid picture') }).parse(input)).handler(async ({ data, context }) => {
+  // Small client-resized JPEG stored inline: public buckets are blocked and avatars appear everywhere.
+  const result = await context.supabase.from('profiles').update({ avatar_url: data.avatar }).eq('id', context.userId);
+  if (result.error) throw new Error('Could not save picture');
+  return { ok: true };
+});
