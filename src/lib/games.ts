@@ -10,7 +10,7 @@ export type Game = {
   thumb: "stack" | "hoop" | "golf" | "placeholder";
 };
 
-export const SITE_NAME = "UG Games";
+export const SITE_NAME = "MG Post";
 
 export const games: Game[] = [
   {

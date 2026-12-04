@@ -4,7 +4,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* UG Games: one dark look by design — deep ink night, warm gold marquee accent. */
+/* MG Post: one dark look by design — deep ink night, warm gold marquee accent. */
 
 @theme inline {
   --font-display: "Bricolage Grotesque", "Space Grotesk", system-ui, sans-serif;

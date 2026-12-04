@@ -3,10 +3,12 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { scoreInput, postInput, commentInput } from './community-rules';
 
-export const getFeed = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ page: z.number().int().min(0).default(0) }).parse(input)).handler(async ({ data }) => {
+export const getFeed = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ page: z.number().int().min(0).default(0), userId: z.string().uuid().optional() }).parse(input)).handler(async ({ data }) => {
   const { publicClient } = await import('./community.server');
   const db = publicClient();
-  const result = await db.from('posts').select('*, profiles!posts_user_id_fkey(display_name, avatar_url), post_likes(count), comments(count)').order('created_at', { ascending: false }).order('id').range(data.page * 20, data.page * 20 + 19);
+  let query = db.from('posts').select('*, profiles!posts_user_id_fkey(display_name, avatar_url, username), post_likes(count), comments(count)');
+  if (data.userId) query = query.eq('user_id', data.userId);
+  const result = await query.order('created_at', { ascending: false }).order('id').range(data.page * 20, data.page * 20 + 19);
   if (result.error) throw new Error('Could not load posts');
   const paths = [...new Set((result.data ?? []).flatMap(p => p.image_paths))];
   // Photos are private; only paths already stored on published posts are signed, with the server client.
@@ -25,7 +27,7 @@ export const getFeed = createServerFn({ method: 'GET' }).inputValidator((input: 
 export const getBoard = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ slug: z.string() }).parse(input)).handler(async ({ data }) => {
   const { publicClient } = await import('./community.server');
   const db = publicClient();
-  const result = await db.from('scores').select('*, profiles(display_name, avatar_url)').eq('game_slug', data.slug).order('score', { ascending: data.slug === 'pullback-golf' }).order('updated_at').limit(10);
+  const result = await db.from('scores').select('*, profiles(display_name, avatar_url, username)').eq('game_slug', data.slug).order('score', { ascending: data.slug === 'pullback-golf' }).order('updated_at').limit(10);
   if (result.error) throw new Error('Could not load leaderboard');
   return result.data ?? [];
 });
@@ -37,7 +39,7 @@ export const getOverall = createServerFn({ method: 'GET' }).handler(async () => 
 });
 export const getComments = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ postId: z.string().uuid() }).parse(input)).handler(async ({ data }) => {
   const { publicClient } = await import('./community.server');
-  const result = await publicClient().from('comments').select('*, profiles(display_name, avatar_url)').eq('post_id', data.postId).order('created_at', { ascending: false }).limit(50);
+  const result = await publicClient().from('comments').select('*, profiles(display_name, avatar_url, username)').eq('post_id', data.postId).order('created_at', { ascending: false }).limit(50);
   if (result.error) throw new Error('Could not load comments');
   return (result.data ?? []).reverse();
 });
@@ -77,7 +79,7 @@ export const getProfile = createServerFn({ method: 'GET' }).inputValidator((inpu
   return result.data;
 });
 export const getMyProfile = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const result = await context.supabase.from('profiles').select('id, username, display_name, bio').eq('id', context.userId).single();
+  const result = await context.supabase.from('profiles').select('id, username, display_name, avatar_url, bio').eq('id', context.userId).single();
   if (result.error) throw new Error('Could not load profile');
   return result.data;
 });
@@ -91,4 +93,10 @@ export const updateAvatar = createServerFn({ method: 'POST' }).middleware([requi
   const result = await context.supabase.from('profiles').update({ avatar_url: data.avatar }).eq('id', context.userId);
   if (result.error) throw new Error('Could not save picture');
   return { ok: true };
+});
+export const getPlayerBests = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input)).handler(async ({ data }) => {
+  const { publicClient } = await import('./community.server');
+  const result = await publicClient().from('scores').select('game_slug, score').eq('user_id', data.userId);
+  if (result.error) throw new Error('Could not load scores');
+  return result.data ?? [];
 });

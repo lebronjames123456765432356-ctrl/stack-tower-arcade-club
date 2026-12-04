@@ -38,7 +38,7 @@ function GamesPage() {
             Mini Games
           </h1>
           <p className="mt-4 max-w-md text-muted-foreground">
-            UG Arcade
+            MG Games
           </p>
         </section>
 

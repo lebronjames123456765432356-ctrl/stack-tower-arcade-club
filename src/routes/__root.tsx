@@ -84,9 +84,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "UG Games" },
+      { title: "MG Post" },
       { name: "description", content: "Free browser games you can play instantly." },
-      { property: "og:title", content: "UG Games" },
+      { property: "og:title", content: "MG Post" },
       { property: "og:description", content: "Free browser games you can play instantly." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

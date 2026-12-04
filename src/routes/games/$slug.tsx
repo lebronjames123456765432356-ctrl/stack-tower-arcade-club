@@ -6,10 +6,10 @@ import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Leaderboard } from "@/components/leaderboard";
 import { useAuth } from "@/components/auth-provider";
-import { boardOptions, overallOptions } from "@/lib/community-queries";
+import { bestsOptions, boardOptions, overallOptions } from "@/lib/community-queries";
 import { saveScore } from "@/lib/community.functions";
 import { scoreInput } from "@/lib/community-rules";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { getPlayableGame, SITE_NAME } from "@/lib/games";
@@ -85,7 +85,7 @@ function GamePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const save = useServerFn(saveScore);
-  const scoreMutation = useMutation({ mutationFn: save, onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['board', game.slug] }); void queryClient.invalidateQueries({ queryKey: ['overall'] }); toast.success('Score saved'); }, onError: () => toast.error('Score could not be saved') });
+  const scoreMutation = useMutation({ mutationFn: save, onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['board', game.slug] }); void queryClient.invalidateQueries({ queryKey: ['overall'] }); void queryClient.invalidateQueries({ queryKey: ['bests'] }); toast.success('Score saved'); }, onError: () => toast.error('Score could not be saved') });
   const submitScore = scoreMutation.mutate;
   useEffect(() => {
     const onScore = (event: MessageEvent) => {
@@ -99,7 +99,12 @@ function GamePage() {
     return () => window.removeEventListener('message', onScore);
   }, [game.slug, user, submitScore]);
 
-  const focusGame = useCallback(() => iframe.current?.contentWindow?.focus(), []);
+  // The in-game "Best" shows the signed-in player's own saved best, not this device's or the top player's.
+  const bests = useQuery({ ...bestsOptions(user?.id ?? ''), enabled: !!user });
+  const myBest = bests.data?.find(b => b.game_slug === game.slug)?.score;
+  const sendBest = useCallback(() => { if (myBest !== undefined) iframe.current?.contentWindow?.postMessage({ type: 'ug-best', best: myBest }, window.location.origin); }, [myBest]);
+  useEffect(sendBest, [sendBest]);
+  const focusGame = useCallback(() => { sendBest(); iframe.current?.contentWindow?.focus(); }, [sendBest]);
 
   const toggleFull = async () => {
     if (isFull) {

@@ -223,6 +223,7 @@ export type Database = {
           games_played: number | null
           points: number | null
           user_id: string | null
+          username: string | null
         }
         ComputedFields: never
         Relationships: [
