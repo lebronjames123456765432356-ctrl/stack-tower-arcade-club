@@ -52,7 +52,7 @@ function useDevIds() {
   return useQuery({ queryKey: ['developer-ids'], staleTime: 600000, queryFn: async () => { const r = await supabase.rpc('developer_ids'); return (r.data ?? []) as string[]; } });
 }
 export function displayName(p?: { username?: string | null; display_name?: string | null } | null) { return p?.username || p?.display_name || 'Player'; }
-function ProfileLink({ username, userId, className, children, label }: { username?: string | null; userId?: string | null; className?: string; children: ReactNode; label?: string }) {
+function ProfileLink({ username, userId, className, children, label }: { username?: string | null | undefined; userId?: string | null | undefined; className?: string; children: ReactNode; label?: string }) {
   const { user } = useAuth();
   if (userId && userId === user?.id) return <Link to="/profile" aria-label={label} className={className}>{children}</Link>;
   if (username) return <Link to="/u/$username" params={{ username }} aria-label={label} className={className}>{children}</Link>;
@@ -61,12 +61,12 @@ function ProfileLink({ username, userId, className, children, label }: { usernam
 export function DevCrown() {
   return <svg role="img" aria-label="Developer" viewBox="0 0 24 24" className="inline size-3.5 shrink-0 fill-primary align-[-1px]"><title>Developer</title><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z" /></svg>;
 }
-export function NameTag({ name, username, userId, className = '' }: { name: string; username?: string | null; userId?: string | null; className?: string }) {
+export function NameTag({ name, username, userId, className = '' }: { name: string; username?: string | null | undefined; userId?: string | null | undefined; className?: string }) {
   const devs = useDevIds();
   const isDev = !!userId && !!devs.data?.includes(userId);
   return <ProfileLink username={username} userId={userId} className={`inline-flex min-w-0 max-w-full items-center gap-1 hover:text-primary ${className}`}><span className="truncate">{name}</span>{isDev && <DevCrown />}</ProfileLink>;
 }
-export function PlayerAvatar({ name, url, userId, username, size = 'size-9' }: { name: string; url?: string | null; userId?: string | null; username?: string | null; size?: string }) {
+export function PlayerAvatar({ name, url, userId, username, size = 'size-9' }: { name: string; url?: string | null | undefined; userId?: string | null | undefined; username?: string | null | undefined; size?: string }) {
   const inner = url ? <img src={url} alt="" referrerPolicy="no-referrer" className={`${size} shrink-0 rounded-full object-cover`} /> : <span className={`grid ${size} shrink-0 place-items-center rounded-full bg-secondary font-bold text-primary`}>{name.slice(0, 1).toUpperCase()}</span>;
   return <ProfileLink username={username} userId={userId} label={`${name}'s profile`} className="shrink-0 rounded-full">{inner}</ProfileLink>;
 }
