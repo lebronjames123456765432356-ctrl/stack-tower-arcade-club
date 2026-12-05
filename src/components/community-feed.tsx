@@ -1,10 +1,10 @@
 import { useState, useRef } from 'react';
 import { useMutation, useQuery, useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ChevronLeft, ChevronRight, Heart, ImagePlus, MessageCircle, Send, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, ImagePlus, MessageCircle, Pin, Send, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { createPost, addComment, toggleLike, type getFeed } from '@/lib/community.functions';
+import { createPost, addComment, toggleLike, pinPost, type getFeed } from '@/lib/community.functions';
 import { feedOptions, commentsOptions } from '@/lib/community-queries';
 import { useAuth, GoogleSignIn, PlayerAvatar, NameTag, displayName } from './auth-provider';
 import { RemoveButton } from './leaderboard';
@@ -75,12 +75,18 @@ function Post({ post, imageUrls, liked }: { post: FeedPost; imageUrls: Record<st
   const imagePath = post.image_paths[imageIndex];
   const imageUrl = imagePath ? imageUrls[imagePath] : undefined;
   return <article className="rounded-lg border bg-card p-5">
-    <div className="flex items-start gap-3"><PlayerAvatar name={displayName(post.profiles)} url={post.profiles?.avatar_url} userId={post.user_id} username={post.profiles?.username} /><div className="min-w-0 flex-1"><p className="font-semibold"><NameTag name={displayName(post.profiles)} username={post.profiles?.username} userId={post.user_id} /></p><time dateTime={post.created_at} className="text-xs text-muted-foreground" suppressHydrationWarning>{timeAgo(post.created_at)}</time></div>{(isAdmin || post.user_id === user?.id) && <RemoveButton table="posts" id={post.id} />}</div>
+    <div className="flex items-start gap-3"><PlayerAvatar name={displayName(post.profiles)} url={post.profiles?.avatar_url} userId={post.user_id} username={post.profiles?.username} /><div className="min-w-0 flex-1"><p className="font-semibold"><NameTag name={displayName(post.profiles)} username={post.profiles?.username} userId={post.user_id} /></p><time dateTime={post.created_at} className="text-xs text-muted-foreground" suppressHydrationWarning>{timeAgo(post.created_at)}</time>{post.pinned && <span className="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-primary"><Pin className="size-3 fill-primary" />Pinned</span>}</div>{isAdmin && <PinButton postId={post.id} pinned={post.pinned} />}{(isAdmin || post.user_id === user?.id) && <RemoveButton table="posts" id={post.id} />}</div>
     {post.body && <p className="mt-4 whitespace-pre-wrap break-words leading-relaxed">{post.body}</p>}
     {imageUrl && <div className="relative mt-4"><img src={imageUrl} alt={`Photo ${imageIndex + 1} from ${displayName(post.profiles)}`} className="max-h-[560px] w-full rounded-md object-contain" />{post.image_paths.length > 1 && <div className="mt-2 flex items-center justify-center gap-4"><Button size="icon" variant="secondary" aria-label="Previous photo" onClick={() => setImageIndex((imageIndex + post.image_paths.length - 1) % post.image_paths.length)}><ChevronLeft /></Button><span className="text-xs text-muted-foreground">{imageIndex + 1}/{post.image_paths.length}</span><Button size="icon" variant="secondary" aria-label="Next photo" onClick={() => setImageIndex((imageIndex + 1) % post.image_paths.length)}><ChevronRight /></Button></div>}</div>}
     <div className="mt-4 flex gap-2 border-t pt-3"><Button variant="ghost" aria-label={liked ? 'Unlike post' : 'Like post'} aria-pressed={liked} disabled={mutation.isPending} className={liked ? 'text-primary' : 'text-muted-foreground'} onClick={() => user ? mutation.mutate({ data: { postId: post.id, liked } }) : toast('Sign in with Google to like posts')}><Heart className={liked ? 'fill-primary' : ''} />{post.post_likes[0]?.count ?? 0}</Button><Button variant="ghost" aria-label="Show comments" aria-expanded={comments} onClick={() => setComments(!comments)}><MessageCircle />{post.comments[0]?.count ?? 0}</Button></div>
     {comments && <Comments postId={post.id} />}
   </article>;
+}
+function PinButton({ postId, pinned }: { postId: string; pinned: boolean }) {
+  const qc = useQueryClient();
+  const pin = useServerFn(pinPost);
+  const m = useMutation({ mutationFn: pin, onSuccess: () => { void qc.invalidateQueries({ queryKey: ['feed'] }); toast.success(pinned ? 'Post unpinned' : 'Post pinned'); }, onError: () => toast.error('Could not pin post') });
+  return <Button size="icon" variant="ghost" aria-label={pinned ? 'Unpin post' : 'Pin post'} title={pinned ? 'Unpin post' : 'Pin post'} disabled={m.isPending} className={pinned ? 'text-primary' : ''} onClick={() => m.mutate({ data: { postId, pinned: !pinned } })}><Pin className={`size-4 ${pinned ? 'fill-primary' : ''}`} /></Button>;
 }
 export function CommunityFeed({ page, onPage }: { page: number; onPage: (page: number) => void }) {
   const { data } = useSuspenseQuery(feedOptions(page));

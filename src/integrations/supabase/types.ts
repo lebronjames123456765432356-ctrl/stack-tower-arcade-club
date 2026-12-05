@@ -27,6 +27,61 @@ export type Database = {
         }
         Relationships: []
       }
+      announcements: {
+        Row: {
+          body: string
+          created_at: string
+          icon: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          icon: string
+          id?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          icon?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      bans: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          reason: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          reason: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          reason?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bans_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comments: {
         Row: {
           body: string
@@ -107,6 +162,7 @@ export type Database = {
           created_at: string
           id: string
           image_paths: string[]
+          pinned: boolean
           user_id: string
         }
         ComputedFields: never
@@ -115,6 +171,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_paths?: string[]
+          pinned?: boolean
           user_id: string
         }
         Update: {
@@ -122,6 +179,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_paths?: string[]
+          pinned?: boolean
           user_id?: string
         }
         Relationships: [
@@ -246,6 +304,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_banned: { Args: { _user_id: string }; Returns: boolean }
       submit_score: {
         Args: { _score: number; _slug: string }
         Returns: undefined

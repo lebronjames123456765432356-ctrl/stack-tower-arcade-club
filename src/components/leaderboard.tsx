@@ -6,11 +6,11 @@ import { boardOptions, overallOptions } from '@/lib/community-queries';
 import { removeEntry } from '@/lib/community.functions';
 import { Button } from './ui/button';
 import { useAuth, PlayerAvatar, NameTag, displayName } from './auth-provider';
-export function RemoveButton({ table, id }: { table: 'posts' | 'comments' | 'scores'; id: string }) {
+export function RemoveButton({ table, id }: { table: 'posts' | 'comments' | 'scores' | 'announcements' | 'bans'; id: string }) {
   const queryClient = useQueryClient();
   const remove = useServerFn(removeEntry);
   const mutation = useMutation({ mutationFn: remove, onSuccess: () => { void queryClient.invalidateQueries(); toast.success('Entry removed'); }, onError: () => toast.error('Could not remove this entry') });
-  return <Button size="icon" variant="ghost" aria-label={`Remove ${table === 'scores' ? 'score' : table === 'comments' ? 'comment' : 'post'}`} title="Remove entry" disabled={mutation.isPending} onClick={() => { if (window.confirm('Remove this entry? This cannot be undone.')) mutation.mutate({ data: { table, id } }); }}><Trash2 className="size-4" /></Button>;
+  return <Button size="icon" variant="ghost" aria-label={`Remove ${{ scores: 'score', comments: 'comment', posts: 'post', announcements: 'announcement', bans: 'ban' }[table]}`} title="Remove entry" disabled={mutation.isPending} onClick={() => { if (window.confirm('Remove this entry? This cannot be undone.')) mutation.mutate({ data: { table, id } }); }}><Trash2 className="size-4" /></Button>;
 }
 export function Leaderboard({ slug }: { slug: string }) {
   const { data } = useSuspenseQuery(boardOptions(slug));

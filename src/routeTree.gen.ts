@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MinigamesRouteImport } from './routes/minigames'
+import { Route as ModerationRouteImport } from './routes/moderation'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as GamesSlugRouteImport } from './routes/games/$slug'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
@@ -23,6 +24,11 @@ const IndexRoute = IndexRouteImport.update({
 const MinigamesRoute = MinigamesRouteImport.update({
   id: '/minigames',
   path: '/minigames',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModerationRoute = ModerationRouteImport.update({
+  id: '/moderation',
+  path: '/moderation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -44,6 +50,7 @@ const UUsernameRoute = UUsernameRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/minigames': typeof MinigamesRoute
+  '/moderation': typeof ModerationRoute
   '/profile': typeof ProfileRoute
   '/games/$slug': typeof GamesSlugRoute
   '/u/$username': typeof UUsernameRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/minigames': typeof MinigamesRoute
+  '/moderation': typeof ModerationRoute
   '/profile': typeof ProfileRoute
   '/games/$slug': typeof GamesSlugRoute
   '/u/$username': typeof UUsernameRoute
@@ -59,19 +67,33 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/minigames': typeof MinigamesRoute
+  '/moderation': typeof ModerationRoute
   '/profile': typeof ProfileRoute
   '/games/$slug': typeof GamesSlugRoute
   '/u/$username': typeof UUsernameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/minigames' | '/profile' | '/games/$slug' | '/u/$username'
+  fullPaths:
+    | '/'
+    | '/minigames'
+    | '/moderation'
+    | '/profile'
+    | '/games/$slug'
+    | '/u/$username'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/minigames' | '/profile' | '/games/$slug' | '/u/$username'
+  to:
+    | '/'
+    | '/minigames'
+    | '/moderation'
+    | '/profile'
+    | '/games/$slug'
+    | '/u/$username'
   id:
     | '__root__'
     | '/'
     | '/minigames'
+    | '/moderation'
     | '/profile'
     | '/games/$slug'
     | '/u/$username'
@@ -80,6 +102,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MinigamesRoute: typeof MinigamesRoute
+  ModerationRoute: typeof ModerationRoute
   ProfileRoute: typeof ProfileRoute
   GamesSlugRoute: typeof GamesSlugRoute
   UUsernameRoute: typeof UUsernameRoute
@@ -99,6 +122,13 @@ declare module '@tanstack/react-router' {
       path: '/minigames'
       fullPath: '/minigames'
       preLoaderRoute: typeof MinigamesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/moderation': {
+      id: '/moderation'
+      path: '/moderation'
+      fullPath: '/moderation'
+      preLoaderRoute: typeof ModerationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -128,6 +158,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MinigamesRoute: MinigamesRoute,
+  ModerationRoute: ModerationRoute,
   ProfileRoute: ProfileRoute,
   GamesSlugRoute: GamesSlugRoute,
   UUsernameRoute: UUsernameRoute,
