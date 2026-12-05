@@ -35,3 +35,4 @@ use the editor.
 - Game scores are iframe messages validated by origin, source and game slug; the database atomically keeps the best score — prevents accidental cross-game saves and concurrent overwrites.
 - Developer roles are database-managed and bound to verified Google accounts; role checks and removal permissions stay server-side — prevents self-promotion.
 - Community photos use a private bucket with owner-only storage policies; the server signs short-lived links only for paths on published posts — no client role can read other users' files directly.
+- Avatars upload to ImageKit under a fixed per-user file name (overwrite + ?v= cache-bust), falling back to an inline data URL — old pictures are replaced, never kept.

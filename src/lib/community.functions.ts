@@ -89,8 +89,10 @@ export const updateProfile = createServerFn({ method: 'POST' }).middleware([requ
   return { ok: true, error: null };
 });
 export const updateAvatar = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => z.object({ avatar: z.string().max(80000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/, 'Invalid picture') }).parse(input)).handler(async ({ data, context }) => {
-  // Small client-resized JPEG stored inline: public buckets are blocked and avatars appear everywhere.
-  const result = await context.supabase.from('profiles').update({ avatar_url: data.avatar }).eq('id', context.userId);
+  // Stored on ImageKit's CDN; falls back to the small inline JPEG if ImageKit is unavailable.
+  const { uploadAvatar } = await import('./imagekit.server');
+  const url = await uploadAvatar(context.userId, data.avatar).catch(() => null);
+  const result = await context.supabase.from('profiles').update({ avatar_url: url ?? data.avatar }).eq('id', context.userId);
   if (result.error) throw new Error('Could not save picture');
   return { ok: true };
 });

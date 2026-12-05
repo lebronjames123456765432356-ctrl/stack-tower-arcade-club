@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Pencil } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
-import { DevCrown, PlayerAvatar, displayName, useAuth } from './auth-provider';
+import { DevCrown, PlayerAvatar, displayName, useAuth, useDevIds } from './auth-provider';
 import { PostList } from './community-feed';
 import { ProfileEditor } from './profile-editor';
 import { useAvatarColors } from '@/hooks/use-avatar-colors';
@@ -14,7 +14,7 @@ export function ProfileView({ p }: { p: Profile }) {
   const { user } = useAuth();
   const [editing, setEditing] = useState(false);
   const colors = useAvatarColors(p.avatar_url);
-  const devs = useQuery({ queryKey: ['developer-ids'], enabled: false, queryFn: () => [] as string[] });
+  const devs = useDevIds();
   const posts = useQuery(userPostsOptions(p.id));
   const bests = useQuery(bestsOptions(p.id));
   const mine = user?.id === p.id;
@@ -22,7 +22,7 @@ export function ProfileView({ p }: { p: Profile }) {
   const banner = colors ? `linear-gradient(120deg, ${colors[0]}, ${colors[1]} 50%, ${colors[2]}), var(--background)` : 'linear-gradient(120deg, var(--primary), var(--secondary))';
   return <>
     <div className="relative h-36 overflow-hidden rounded-xl sm:h-44" style={{ background: banner }}><div className="absolute inset-0 bg-linear-to-b from-transparent to-background/80" /></div>
-    <div className="-mt-12 px-4">
+    <div className="relative z-10 -mt-12 px-4">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
         <div className="flex min-w-0 items-end gap-4"><span className="rounded-full ring-4 ring-background"><PlayerAvatar name={name} url={p.avatar_url} userId={p.id} username={p.username} size="size-24" /></span>
           <h1 className="flex min-w-0 items-center gap-2 pb-1 font-display text-2xl font-extrabold sm:text-3xl"><span className="truncate">{name}</span>{devs.data?.includes(p.id) && <DevCrown />}</h1></div>
