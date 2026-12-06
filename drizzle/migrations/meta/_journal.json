@@ -64,6 +64,13 @@
       "when": 1796431724866,
       "tag": "0008_moderation_bans_announcements_pins",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796516684928,
+      "tag": "0009_social_engine",
+      "breakpoints": true
     }
   ]
 }

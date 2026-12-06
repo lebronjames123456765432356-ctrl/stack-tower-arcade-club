@@ -6,7 +6,7 @@ import { scoreInput, postInput, commentInput } from './community-rules';
 export const getFeed = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ page: z.number().int().min(0).default(0), userId: z.string().uuid().optional() }).parse(input)).handler(async ({ data }) => {
   const { publicClient } = await import('./community.server');
   const db = publicClient();
-  let query = db.from('posts').select('*, profiles!posts_user_id_fkey(display_name, avatar_url, username), post_likes(count), comments(count)');
+  let query = db.from('posts').select('*, profiles!posts_user_id_fkey(display_name, avatar_url, username), post_likes(count), comments(count), reaction_slots(emoji, created_by), reaction_votes(emoji, user_id)');
   if (data.userId) query = query.eq('user_id', data.userId);
   const result = await query.order('pinned', { ascending: false }).order('created_at', { ascending: false }).order('id').range(data.page * 20, data.page * 20 + 19);
   if (result.error) throw new Error('Could not load posts');
@@ -41,7 +41,7 @@ export const getComments = createServerFn({ method: 'GET' }).inputValidator((inp
   const { publicClient } = await import('./community.server');
   const result = await publicClient().from('comments').select('*, profiles(display_name, avatar_url, username)').eq('post_id', data.postId).order('created_at', { ascending: false }).limit(50);
   if (result.error) throw new Error('Could not load comments');
-  return (result.data ?? []).reverse();
+  return (result.data ?? []).reverse().sort((a, b) => Number(b.pinned) - Number(a.pinned));
 });
 export const saveScore = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => scoreInput.parse(input)).handler(async ({ data, context }) => {
   const result = await context.supabase.rpc('submit_score', { _slug: data.slug, _score: data.score });
@@ -105,7 +105,7 @@ export const getPlayerBests = createServerFn({ method: 'GET' }).inputValidator((
 
 export const getAnnouncements = createServerFn({ method: 'GET' }).handler(async () => {
   const { publicClient } = await import('./community.server');
-  const result = await publicClient().from('announcements').select('id, icon, body, created_at').order('created_at', { ascending: false }).limit(5);
+  const result = await publicClient().from('announcements').select('id, icon, body, created_at, author_id, profiles!announcements_author_id_fkey(username, display_name)').order('created_at', { ascending: false }).limit(5);
   if (result.error) throw new Error('Could not load announcements');
   return result.data ?? [];
 });
@@ -132,4 +132,62 @@ export const banUser = createServerFn({ method: 'POST' }).middleware([requireSup
   const result = await context.supabase.from('bans').insert({ user_id: target.data.id, reason: data.reason, expires_at: new Date(Date.now() + data.hours * 3600000).toISOString() });
   if (result.error) return { ok: false, error: 'Could not ban that player' };
   return { ok: true, error: null };
+});
+
+const REACTIONS = ['🔥', '👍', '👎', '🙂', '😂', '😭', '😢', '🥲', '🌲', '🥖', '✨', '⭐', '🤔'] as const;
+// Votes and slots are checked again by database triggers (allowed emoji, 3 extra slots, first reactor picks).
+export const reactToPost = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => z.object({ postId: z.string().uuid(), emoji: z.enum(REACTIONS), voted: z.boolean(), newSlot: z.boolean() }).parse(input)).handler(async ({ data, context }) => {
+  if (data.voted) {
+    const r = await context.supabase.from('reaction_votes').delete().eq('post_id', data.postId).eq('user_id', context.userId).eq('emoji', data.emoji);
+    if (r.error) throw new Error('Could not update reaction');
+    return { ok: true, error: null };
+  }
+  if (data.newSlot) {
+    const slot = await context.supabase.from('reaction_slots').insert({ post_id: data.postId, emoji: data.emoji, created_by: context.userId });
+    if (slot.error) return { ok: false, error: slot.error.message.includes('already chosen') ? 'Reactions for this post were already chosen' : 'No more reaction slots on this post' };
+  }
+  const r = await context.supabase.from('reaction_votes').insert({ post_id: data.postId, user_id: context.userId, emoji: data.emoji });
+  if (r.error && r.error.code !== '23505') return { ok: false, error: 'Could not react' };
+  return { ok: true, error: null };
+});
+export const toggleFollow = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => z.object({ userId: z.string().uuid(), following: z.boolean() }).parse(input)).handler(async ({ data, context }) => {
+  const r = data.following
+    ? await context.supabase.from('follows').delete().eq('follower_id', context.userId).eq('followee_id', data.userId)
+    : await context.supabase.from('follows').insert({ follower_id: context.userId, followee_id: data.userId });
+  if (r.error) throw new Error('Could not update follow');
+  return { ok: true };
+});
+export const getFollowInfo = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ userId: z.string().uuid() }).parse(input)).handler(async ({ data }) => {
+  const { publicClient } = await import('./community.server');
+  const db = publicClient();
+  const [followers, following] = await Promise.all([db.from('follows').select('follower_id', { count: 'exact' }).eq('followee_id', data.userId).limit(1000), db.from('follows').select('followee_id', { count: 'exact', head: true }).eq('follower_id', data.userId)]);
+  if (followers.error || following.error) throw new Error('Could not load follows');
+  return { followers: followers.count ?? 0, following: following.count ?? 0, followerIds: (followers.data ?? []).map(f => f.follower_id) };
+});
+export const searchUsers = createServerFn({ method: 'GET' }).inputValidator((input: unknown) => z.object({ q: z.string().max(20) }).parse(input)).handler(async ({ data }) => {
+  const q = data.q.replace(/[^A-Za-z0-9_]/g, '');
+  if (!q) return [];
+  const { publicClient } = await import('./community.server');
+  const r = await publicClient().from('profiles').select('id, username, avatar_url, display_name').ilike('username', `${q}%`).order('username').limit(6);
+  if (r.error) return [];
+  return r.data ?? [];
+});
+export const pinComment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => z.object({ commentId: z.string().uuid(), pinned: z.boolean() }).parse(input)).handler(async ({ data, context }) => {
+  const r = await context.supabase.rpc('pin_comment', { _comment: data.commentId, _pinned: data.pinned });
+  if (r.error) throw new Error('Could not pin comment');
+  return { ok: true };
+});
+export const getNotifications = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const r = await context.supabase.from('notifications').select('id, kind, detail, read, created_at, post_id, actor_id, profiles!notifications_actor_id_fkey(username, display_name, avatar_url)').eq('user_id', context.userId).order('created_at', { ascending: false }).limit(50);
+  if (r.error) throw new Error('Could not load notifications');
+  return r.data ?? [];
+});
+export const markNotificationsRead = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const r = await context.supabase.from('notifications').update({ read: true }).eq('user_id', context.userId).eq('read', false);
+  if (r.error) throw new Error('Could not update notifications');
+  return { ok: true };
+});
+export const getMyBan = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const r = await context.supabase.from('bans').select('reason, expires_at').eq('user_id', context.userId).gt('expires_at', new Date().toISOString()).order('expires_at', { ascending: false }).limit(1).maybeSingle();
+  return r.data ?? null;
 });

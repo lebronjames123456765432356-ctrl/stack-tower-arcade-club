@@ -29,6 +29,7 @@ export type Database = {
       }
       announcements: {
         Row: {
+          author_id: string | null
           body: string
           created_at: string
           icon: string
@@ -36,18 +37,28 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          author_id?: string | null
           body: string
           created_at?: string
           icon: string
           id?: string
         }
         Update: {
+          author_id?: string | null
           body?: string
           created_at?: string
           icon?: string
           id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "announcements_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bans: {
         Row: {
@@ -87,6 +98,7 @@ export type Database = {
           body: string
           created_at: string
           id: string
+          pinned: boolean
           post_id: string
           user_id: string
         }
@@ -95,6 +107,7 @@ export type Database = {
           body: string
           created_at?: string
           id?: string
+          pinned?: boolean
           post_id: string
           user_id: string
         }
@@ -102,6 +115,7 @@ export type Database = {
           body?: string
           created_at?: string
           id?: string
+          pinned?: boolean
           post_id?: string
           user_id?: string
         }
@@ -115,6 +129,96 @@ export type Database = {
           },
           {
             foreignKeyName: "comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      follows: {
+        Row: {
+          created_at: string
+          followee_id: string
+          follower_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          followee_id: string
+          follower_id: string
+        }
+        Update: {
+          created_at?: string
+          followee_id?: string
+          follower_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follows_followee_id_fkey"
+            columns: ["followee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          detail: string
+          id: string
+          kind: string
+          post_id: string | null
+          read: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          detail?: string
+          id?: string
+          kind: string
+          post_id?: string | null
+          read?: boolean
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          detail?: string
+          id?: string
+          kind?: string
+          post_id?: string | null
+          read?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -220,6 +324,80 @@ export type Database = {
         }
         Relationships: []
       }
+      reaction_slots: {
+        Row: {
+          created_at: string
+          created_by: string
+          emoji: string
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          emoji: string
+          post_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          emoji?: string
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reaction_slots_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reaction_slots_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reaction_votes: {
+        Row: {
+          created_at: string
+          emoji: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reaction_votes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reaction_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       scores: {
         Row: {
           game_slug: string
@@ -305,6 +483,24 @@ export type Database = {
         Returns: boolean
       }
       is_banned: { Args: { _user_id: string }; Returns: boolean }
+      notify: {
+        Args: {
+          _actor: string
+          _detail: string
+          _kind: string
+          _post: string
+          _user: string
+        }
+        Returns: undefined
+      }
+      notify_mentions: {
+        Args: { _actor: string; _body: string; _post: string }
+        Returns: undefined
+      }
+      pin_comment: {
+        Args: { _comment: string; _pinned: boolean }
+        Returns: undefined
+      }
       submit_score: {
         Args: { _score: number; _slug: string }
         Returns: undefined
